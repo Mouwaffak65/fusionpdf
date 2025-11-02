@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>دمج ملفات PDF</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/downloadjs/1.4.8/download.min.js"></script>
+    <style>
+        /* Variables et styles de base */
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --accent-color: #e74c3c;
+            --light-color: #ecf0f1;
+            --dark-color: #2c3e50;
+            --text-color: #333;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f9f9f9;
+            color: var(--text-color);
+            line-height: 1.6;
+        }
+
+        /* Styles pour l'en-tête */
+        header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 2rem 0;
+            box-shadow: var(--shadow);
+            text-align: center;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .site-title {
+            font-size: 2.2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .site-subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        /* Styles pour les sections */
+        section {
+            padding: 2rem 0;
+        }
+
+        .section-title {
+            text-align: center;
+            margin-bottom: 2rem;
+            position: relative;
+        }
+
+        .section-title h2 {
+            font-size: 1.8rem;
+            color: var(--primary-color);
+            display: inline-block;
+        }
+
+        .section-title h2::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            right: 50%;
+            transform: translateX(50%);
+            width: 80px;
+            height: 3px;
+            background-color: var(--secondary-color);
+        }
+
+        /* Zone de dépôt */
+        .upload-container {
+            background-color: white;
+            border-radius: 8px;
+            padding: 2rem;
+            box-shadow: var(--shadow);
+            margin-bottom: 2rem;
+            text-align: center;
+            border: 2px dashed #ddd;
+            transition: var(--transition);
+        }
+
+        .upload-container:hover {
+            border-color: var(--secondary-color);
+        }
+
+        .upload-container.dragover {
+            border-color: var(--secondary-color);
+            background-color: rgba(52, 152, 219, 0.05);
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            color: var(--secondary-color);
+            margin-bottom: 1rem;
+        }
+
+        .upload-text {
+            margin-bottom: 1.5rem;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .btn {
+            display: inline-block;
+            background-color: var(--secondary-color);
+            color: white;
+            padding: 0.8rem 1.5rem;
+            border-radius: 4px;
+            text-decoration: none;
+            font-weight: 500;
+            transition: var(--transition);
+            border: none;
+            cursor: pointer;
+            text-align: center;
+            font-size: 1rem;
+        }
+
+        .btn:hover {
+            background-color: #2980b9;
+        }
+
+        .btn-download {
+            background-color: var(--accent-color);
+        }
+
+        .btn-download:hover {
+            background-color: #c0392b;
+        }
+
+        .btn:disabled {
+            background-color: #95a5a6;
+            cursor: not-allowed;
+        }
+
+        /* Liste des fichiers */
+        .files-container {
+            background-color: white;
+            border-radius: 8px;
+            padding: 2rem;
+            box-shadow: var(--shadow);
+            margin-bottom: 2rem;
+        }
+
+        .files-list {
+            min-height: 200px;
+            max-height: 400px;
+            overflow-y: auto;
+            margin-bottom: 1.5rem;
+        }
+
+        .file-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            border-bottom: 1px solid #eee;
+            transition: var(--transition);
+        }
+
+        .file-item:hover {
+            background-color: #f8f9fa;
+        }
+
+        .file-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .file-icon {
+            color: var(--accent-color);
+            font-size: 1.5rem;
+        }
+
+        .file-details h4 {
+            margin-bottom: 0.3rem;
+            color: var(--primary-color);
+        }
+
+        .file-details span {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .file-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .action-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: var(--transition);
+        }
+
+        .move-up {
+            color: var(--secondary-color);
+        }
+
+        .move-down {
+            color: var(--secondary-color);
+        }
+
+        .remove-file {
+            color: var(--accent-color);
+        }
+
+        .action-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: #666;
+        }
+
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            color: #bdc3c7;
+        }
+
+        /* Options de fusion */
+        .merge-options {
+            background-color: white;
+            border-radius: 8px;
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+            margin-bottom: 2rem;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .option-group {
+            margin-bottom: 1rem;
+        }
+
+        .option-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+
+        .option-group select {
+            width: 100%;
+            padding: 0.7rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+
+        /* Actions */
+        .action-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        /* Progression */
+        .progress-container {
+            background-color: white;
+            border-radius: 8px;
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+            margin-bottom: 2rem;
+            display: none;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background-color: #ecf0f1;
+            border-radius: 5px;
+            overflow: hidden;
+            margin-bottom: 1rem;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background-color: var(--secondary-color);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .progress-text {
+            text-align: center;
+            color: #666;
+        }
+
+        /* Résultat */
+        .result-container {
+            background-color: white;
+            border-radius: 8px;
+            padding: 2rem;
+            box-shadow: var(--shadow);
+            text-align: center;
+            display: none;
+        }
+
+        .success-icon {
+            font-size: 4rem;
+            color: #27ae60;
+            margin-bottom: 1rem;
+        }
+
+        .result-text {
+            margin-bottom: 1.5rem;
+        }
+
+        /* Styles pour le pied de page */
+        footer {
+            background-color: var(--dark-color);
+            color: white;
+            padding: 2rem 0 1.5rem;
+            text-align: center;
+            margin-top: 2rem;
+        }
+
+        .footer-content {
+            margin-bottom: 1.5rem;
+        }
+
+        .copyright {
+            padding-top: 1.5rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 0.9rem;
+            color: #bbb;
+        }
+
+        /* Styles responsives */
+        @media (max-width: 768px) {
+            .site-title {
+                font-size: 1.8rem;
+            }
+            
+            .site-subtitle {
+                font-size: 1rem;
+            }
+            
+            .section-title h2 {
+                font-size: 1.5rem;
+            }
+            
+            .file-item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 1rem;
+            }
+            
+            .file-actions {
+                align-self: flex-end;
+            }
+            
+            .action-buttons {
+                flex-direction: column;
+            }
+            
+            .options-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- En-tête -->
+    <header>
+        <div class="container">
+            <h1 class="site-title">دمج ملفات PDF</h1>
+            <p class="site-subtitle">ادمج عدة ملفات PDF في ملف واحد بسهولة وأمان</p>
+        </div>
+    </header>
+
+    <!-- Section Principale -->
+    <section id="main">
+        <div class="container">
+            <div class="section-title">
+                <h2>دمج ملفات PDF</h2>
+            </div>
+
+            <!-- Zone de dépôt -->
+            <div class="upload-container" id="dropZone">
+                <div class="upload-icon">📄</div>
+                <h3 class="upload-text">اسحب وأفلت ملفات PDF هنا أو انقر للاختيار</h3>
+                <input type="file" id="fileInput" class="file-input" multiple accept=".pdf">
+                <button class="btn" id="selectFiles">اختر الملفات</button>
+            </div>
+
+            <!-- Liste des fichiers -->
+            <div class="files-container">
+                <h3>الملفات المحددة (<span id="fileCount">0</span>)</h3>
+                <div class="files-list" id="filesList">
+                    <div class="empty-state">
+                        <div>📑</div>
+                        <p>لا توجد ملفات مضافة حتى الآن</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Options de fusion -->
+            <div class="merge-options">
+                <h3>خيارات الدمج</h3>
+                <div class="options-grid">
+                    <div class="option-group">
+                        <label for="pageOrder">ترتيب الصفحات</label>
+                        <select id="pageOrder">
+                            <option value="sequential">تسلسلي (حسب ترتيب الملفات)</option>
+                            <option value="reverse">عكسي</option>
+                        </select>
+                    </div>
+                    <div class="option-group">
+                        <label for="outputQuality">جودة الملف الناتج</label>
+                        <select id="outputQuality">
+                            <option value="standard">قياسي</option>
+                            <option value="high">عالية</option>
+                            <option value="low">منخفضة (لحجم أصغر)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Barre de progression -->
+            <div class="progress-container" id="progressContainer">
+                <h3>جاري دمج الملفات</h3>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <div class="progress-text" id="progressText">0%</div>
+            </div>
+
+            <!-- Résultat -->
+            <div class="result-container" id="resultContainer">
+                <div class="success-icon">✅</div>
+                <h3 class="result-text" id="resultText">تم دمج الملفات بنجاح!</h3>
+                <button class="btn btn-download" id="downloadBtn">تحميل الملف المدمج</button>
+            </div>
+
+            <!-- Boutons d'action -->
+            <div class="action-buttons">
+                <button class="btn" id="mergeBtn" disabled>دمج الملفات</button>
+                <button class="btn" id="resetBtn">بدء من جديد</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Pied de page -->
+    <footer>
+        <div class="container">
+            <div class="footer-content">
+                <h3>دمج ملفات PDF</h3>
+                <p>أداة مجانية وآمنة لدمج ملفات PDF عبر المتصفح</p>
+            </div>
+            <div class="copyright">
+                <p>جميع الحقوق محفوظة &copy; 2023 دمج ملفات PDF</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Éléments DOM
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const selectFilesBtn = document.getElementById('selectFiles');
+        const filesList = document.getElementById('filesList');
+        const fileCount = document.getElementById('fileCount');
+        const mergeBtn = document.getElementById('mergeBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const progressContainer = document.getElementById('progressContainer');
+        const progressFill = document.getElementById('progressFill');
+        const progressText = document.getElementById('progressText');
+        const resultContainer = document.getElementById('resultContainer');
+        const resultText = document.getElementById('resultText');
+        const downloadBtn = document.getElementById('downloadBtn');
+
+        // Tableau pour stocker les fichiers
+        let pdfFiles = [];
+        let mergedPdf = null;
+
+        // Événements
+        selectFilesBtn.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', handleFileSelect);
+        mergeBtn.addEventListener('click', mergePdfs);
+        resetBtn.addEventListener('click', resetApp);
+        downloadBtn.addEventListener('click', downloadMergedPdf);
+
+        // Gestion du glisser-déposer
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => {
+                dropZone.classList.add('dragover');
+            }, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => {
+                dropZone.classList.remove('dragover');
+            }, false);
+        });
+
+        dropZone.addEventListener('drop', handleDrop, false);
+
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            handleFiles(files);
+        }
+
+        function handleFileSelect(e) {
+            const files = e.target.files;
+            handleFiles(files);
+        }
+
+        function handleFiles(files) {
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                if (file.type === 'application/pdf') {
+                    addFileToList(file);
+                } else {
+                    alert('يُرجى اختيار ملفات PDF فقط: ' + file.name);
+                }
+            }
+            updateFileCount();
+            updateMergeButton();
+        }
+
+        function addFileToList(file) {
+            const fileId = Date.now() + Math.random();
+            pdfFiles.push({
+                id: fileId,
+                file: file,
+                name: file.name,
+                size: formatFileSize(file.size)
+            });
+
+            renderFilesList();
+        }
+
+        function removeFile(fileId) {
+            pdfFiles = pdfFiles.filter(file => file.id !== fileId);
+            renderFilesList();
+            updateFileCount();
+            updateMergeButton();
+        }
+
+        function moveFileUp(fileId) {
+            const index = pdfFiles.findIndex(file => file.id === fileId);
+            if (index > 0) {
+                [pdfFiles[index], pdfFiles[index - 1]] = [pdfFiles[index - 1], pdfFiles[index]];
+                renderFilesList();
+            }
+        }
+
+        function moveFileDown(fileId) {
+            const index = pdfFiles.findIndex(file => file.id === fileId);
+            if (index < pdfFiles.length - 1) {
+                [pdfFiles[index], pdfFiles[index + 1]] = [pdfFiles[index + 1], pdfFiles[index]];
+                renderFilesList();
+            }
+        }
+
+        function renderFilesList() {
+            if (pdfFiles.length === 0) {
+                filesList.innerHTML = `
+                    <div class="empty-state">
+                        <div>📑</div>
+                        <p>لا توجد ملفات مضافة حتى الآن</p>
+                    </div>
+                `;
+                return;
+            }
+
+            filesList.innerHTML = '';
+            pdfFiles.forEach((file, index) => {
+                const fileElement = document.createElement('div');
+                fileElement.className = 'file-item';
+                fileElement.innerHTML = `
+                    <div class="file-info">
+                        <div class="file-icon">📄</div>
+                        <div class="file-details">
+                            <h4>${file.name}</h4>
+                            <span>${file.size}</span>
+                        </div>
+                    </div>
+                    <div class="file-actions">
+                        <button class="action-btn move-up" onclick="moveFileUp('${file.id}')" ${index === 0 ? 'disabled' : ''}>⬆️</button>
+                        <button class="action-btn move-down" onclick="moveFileDown('${file.id}')" ${index === pdfFiles.length - 1 ? 'disabled' : ''}>⬇️</button>
+                        <button class="action-btn remove-file" onclick="removeFile('${file.id}')">🗑️</button>
+                    </div>
+                `;
+                filesList.appendChild(fileElement);
+            });
+        }
+
+        function updateFileCount() {
+            fileCount.textContent = pdfFiles.length;
+        }
+
+        function updateMergeButton() {
+            mergeBtn.disabled = pdfFiles.length < 2;
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        async function mergePdfs() {
+            if (pdfFiles.length < 2) {
+                alert('يُرجى إضافة ملفين PDF على الأقل للدمج');
+                return;
+            }
+
+            // Afficher la progression
+            progressContainer.style.display = 'block';
+            resultContainer.style.display = 'none';
+            mergeBtn.disabled = true;
+
+            try {
+                const { PDFDocument } = PDFLib;
+                const mergedPdfDoc = await PDFDocument.create();
+
+                let progress = 0;
+                const progressIncrement = 100 / pdfFiles.length;
+
+                for (let i = 0; i < pdfFiles.length; i++) {
+                    const file = pdfFiles[i];
+                    
+                    // Mettre à jour la progression
+                    progress += progressIncrement;
+                    updateProgress(progress);
+
+                    try {
+                        const arrayBuffer = await readFileAsArrayBuffer(file.file);
+                        const pdfDoc = await PDFDocument.load(arrayBuffer);
+                        const pages = await mergedPdfDoc.copyPages(pdfDoc, pdfDoc.getPageIndices());
+                        
+                        pages.forEach(page => {
+                            mergedPdfDoc.addPage(page);
+                        });
+                    } catch (error) {
+                        console.error(`Error processing file ${file.name}:`, error);
+                        alert(`خطأ في معالجة الملف: ${file.name}. قد يكون الملف تالفًا أو محميًا بكلمة مرور.`);
+                        resetProgress();
+                        mergeBtn.disabled = false;
+                        return;
+                    }
+                }
+
+                // Finaliser la progression
+                updateProgress(100);
+
+                // Sauvegarder le PDF fusionné
+                const mergedPdfBytes = await mergedPdfDoc.save();
+                mergedPdf = new Blob([mergedPdfBytes], { type: 'application/pdf' });
+
+                // Afficher le résultat
+                setTimeout(() => {
+                    progressContainer.style.display = 'none';
+                    resultContainer.style.display = 'block';
+                    resultText.textContent = `تم دمج ${pdfFiles.length} ملفات بنجاح!`;
+                    mergeBtn.disabled = false;
+                }, 500);
+
+            } catch (error) {
+                console.error('Error merging PDFs:', error);
+                alert('حدث خطأ أثناء دمج الملفات. يُرجى المحاولة مرة أخرى.');
+                resetProgress();
+                mergeBtn.disabled = false;
+            }
+        }
+
+        function readFileAsArrayBuffer(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsArrayBuffer(file);
+            });
+        }
+
+        function updateProgress(percent) {
+            progressFill.style.width = `${percent}%`;
+            progressText.textContent = `${Math.round(percent)}%`;
+        }
+
+        function resetProgress() {
+            progressContainer.style.display = 'none';
+            updateProgress(0);
+        }
+
+        function downloadMergedPdf() {
+            if (mergedPdf) {
+                const fileName = `ملف_مدمج_${new Date().toISOString().slice(0, 10)}.pdf`;
+                download(mergedPdf, fileName, "application/pdf");
+            }
+        }
+
+        function resetApp() {
+            pdfFiles = [];
+            mergedPdf = null;
+            fileInput.value = '';
+            renderFilesList();
+            updateFileCount();
+            updateMergeButton();
+            progressContainer.style.display = 'none';
+            resultContainer.style.display = 'none';
+            resetProgress();
+        }
+    </script>
+</body>
+</html>
